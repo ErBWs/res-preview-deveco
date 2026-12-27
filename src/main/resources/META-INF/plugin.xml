@@ -11,6 +11,7 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <codeInsight.lineMarkerProvider language="" implementationClass="com.erbws.respreviewdeveco.provider.HMSymbolLineMarkerProvider"/>
+        <codeInsight.lineMarkerProvider language="" implementationClass="com.erbws.respreviewdeveco.provider.ColorLineMarkerProvider"/>
     </extensions>
 
     <applicationListeners>

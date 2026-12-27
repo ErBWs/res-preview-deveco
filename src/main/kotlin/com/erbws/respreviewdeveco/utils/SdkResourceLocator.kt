@@ -1,26 +1,31 @@
-package com.erbws.respreviewdeveco.resolver
+package com.erbws.respreviewdeveco.utils
 
 import com.intellij.openapi.application.PathManager
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
-data class HMSymbolResourcePaths(
+data class SdkResourcePaths(
     val fontFile: Path,
     val resourcesFile: Path?,
 )
 
-object HMSymbolResourceLocator {
+/**
+ * Locates shared DevEco Studio SDK previewer resources:
+ * - `HMSymbolVF.ttf` (for `sys.symbol.*`)
+ * - `resources.txt` (for `sys.symbol.*` and `sys.color.*`)
+ */
+object SdkResourceLocator {
     private const val FONT_RELATIVE_PATH = "openharmony/previewer/common/bin/fonts/HMSymbolVF.ttf"
     private const val RESOURCES_RELATIVE_PATH = "openharmony/previewer/common/resources/entry/resources.txt"
 
-    fun locate(): HMSymbolResourcePaths? {
+    fun locate(): SdkResourcePaths? {
         for (sdkRoot in candidateSdkRoots()) {
             val font = sdkRoot.resolve(FONT_RELATIVE_PATH)
             if (Files.isRegularFile(font)) {
                 val resources = sdkRoot.resolve(RESOURCES_RELATIVE_PATH)
                     .takeIf { Files.isRegularFile(it) }
-                return HMSymbolResourcePaths(fontFile = font, resourcesFile = resources)
+                return SdkResourcePaths(fontFile = font, resourcesFile = resources)
             }
         }
         return null

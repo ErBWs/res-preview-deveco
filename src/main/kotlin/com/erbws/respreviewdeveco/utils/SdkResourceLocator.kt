@@ -8,6 +8,7 @@ import java.nio.file.Paths
 data class SdkResourcePaths(
     val fontFile: Path,
     val resourcesFile: Path?,
+    val resourcesRoot: Path? = null,
 )
 
 /**
@@ -17,15 +18,22 @@ data class SdkResourcePaths(
  */
 object SdkResourceLocator {
     private const val FONT_RELATIVE_PATH = "openharmony/previewer/common/bin/fonts/HMSymbolVF.ttf"
+    private const val RESOURCES_DIR_RELATIVE_PATH = "openharmony/previewer/common/resources"
     private const val RESOURCES_RELATIVE_PATH = "openharmony/previewer/common/resources/entry/resources.txt"
 
     fun locate(): SdkResourcePaths? {
         for (sdkRoot in candidateSdkRoots()) {
             val font = sdkRoot.resolve(FONT_RELATIVE_PATH)
             if (Files.isRegularFile(font)) {
+                val resourcesRoot = sdkRoot.resolve(RESOURCES_DIR_RELATIVE_PATH)
+                    .takeIf { Files.isDirectory(it) }
                 val resources = sdkRoot.resolve(RESOURCES_RELATIVE_PATH)
                     .takeIf { Files.isRegularFile(it) }
-                return SdkResourcePaths(fontFile = font, resourcesFile = resources)
+                return SdkResourcePaths(
+                    fontFile = font,
+                    resourcesFile = resources,
+                    resourcesRoot = resourcesRoot,
+                )
             }
         }
         return null

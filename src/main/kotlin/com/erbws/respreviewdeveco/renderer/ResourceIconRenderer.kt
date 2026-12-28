@@ -2,6 +2,10 @@ package com.erbws.respreviewdeveco.renderer
 
 import com.erbws.respreviewdeveco.utils.ColorPair
 import com.erbws.respreviewdeveco.resolver.ResolvedSymbol
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.util.ui.JBUI
+import java.nio.file.Files
+import java.nio.file.Path
 import javax.swing.Icon
 
 /**
@@ -31,5 +35,46 @@ object ColorIconRenderer : ResourceIconRenderer<ColorPair> {
         return IconPreviewCache.getOrPut(IconCacheKey(valueKey, isDark, size)) {
             ColorSwatchIcon(baseColor = value.base, darkColor = value.dark, size = size)
         }
+    }
+}
+
+object MediaIconRenderer {
+    const val DEFAULT_GUTTER_SIZE = MediaThumbnailIcon.DEFAULT_GUTTER_SIZE
+
+    fun renderFile(
+        cacheKey: String,
+        file: VirtualFile,
+        isDark: Boolean,
+        size: Int = DEFAULT_GUTTER_SIZE,
+        showBackground: Boolean = false,
+    ): Icon? {
+        val valueKey = "$cacheKey:${file.path}:${file.modificationStamp}:$showBackground"
+        val key = IconCacheKey(valueKey, isDark, size)
+        IconPreviewCache.get(key)?.let { return it }
+
+        val targetMaxPx = (JBUI.scale(size) * 2).coerceAtLeast(32)
+        val loaded = MediaImageLoader.load(file, targetMaxPx, isDark = isDark) ?: return null
+        val icon = MediaThumbnailIcon(loaded.image, size = size, showBackground = showBackground, isDark = isDark)
+        IconPreviewCache.put(key, icon)
+        return icon
+    }
+
+    fun renderPath(
+        cacheKey: String,
+        path: Path,
+        isDark: Boolean,
+        size: Int = DEFAULT_GUTTER_SIZE,
+        showBackground: Boolean = false,
+    ): Icon? {
+        val stamp = runCatching { Files.getLastModifiedTime(path).toMillis() }.getOrDefault(0L)
+        val valueKey = "$cacheKey:${path.toAbsolutePath()}:$stamp:$showBackground"
+        val key = IconCacheKey(valueKey, isDark, size)
+        IconPreviewCache.get(key)?.let { return it }
+
+        val targetMaxPx = (JBUI.scale(size) * 2).coerceAtLeast(32)
+        val loaded = MediaImageLoader.load(path, targetMaxPx, isDark = isDark) ?: return null
+        val icon = MediaThumbnailIcon(loaded.image, size = size, showBackground = showBackground, isDark = isDark)
+        IconPreviewCache.put(key, icon)
+        return icon
     }
 }

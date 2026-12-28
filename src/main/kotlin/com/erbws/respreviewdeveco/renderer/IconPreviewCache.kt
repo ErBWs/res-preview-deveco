@@ -18,6 +18,14 @@ object IconPreviewCache {
     }
 
     @Synchronized
+    fun get(key: IconCacheKey): Icon? = cache[key]
+
+    @Synchronized
+    fun put(key: IconCacheKey, icon: Icon) {
+        cache[key] = icon
+    }
+
+    @Synchronized
     fun getOrPut(key: IconCacheKey, creator: () -> Icon): Icon {
         return cache.getOrPut(key, creator)
     }

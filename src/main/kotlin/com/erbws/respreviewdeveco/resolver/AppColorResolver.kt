@@ -5,14 +5,13 @@ import com.erbws.respreviewdeveco.matcher.ResourceReference
 import com.erbws.respreviewdeveco.matcher.ResourceScope
 import com.erbws.respreviewdeveco.utils.ColorPair
 import com.erbws.respreviewdeveco.utils.ColorParser
+import com.erbws.respreviewdeveco.utils.ModuleResourceLocator
 import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import java.awt.Color
-import java.nio.file.Paths
 import java.util.concurrent.ConcurrentHashMap
 
 data class AppColorResolution(
@@ -58,20 +57,18 @@ object AppColorResolver : ResourceResolver<AppColorResolution> {
     private val ENTRY_VALUE_FIRST = Regex(
         """\{\s*"value"\s*:\s*"([^"]+)"\s*,\s*"name"\s*:\s*"([^"]+)"\s*\}"""
     )
-    private val FILE_DEP_REGEX = Regex(
-        """"([^"]+)"\s*:\s*"file:([^"]+)""""
-    )
 
     fun resolve(contextFile: VirtualFile, colorName: String, hspModule: String? = null): AppColorResolution? {
-        val moduleDir = findModuleDir(contextFile) ?: return null
+        val moduleDir = ModuleResourceLocator.findModuleDir(contextFile) ?: return null
 
         if (hspModule != null) {
-            val targetResources = findHspResourcesDir(moduleDir, hspModule) ?: return null
+            val targetResources = ModuleResourceLocator.findHspResourcesDir(moduleDir, hspModule) ?: return null
             return resolveInResourcesDir(targetResources, colorName)
         }
 
         // 1. AppScope takes precedence over module resources on name conflict
-        val appScopeResources = findProjectRoot(moduleDir)?.findFileByRelativePath("AppScope/resources")
+        val appScopeResources = ModuleResourceLocator.findProjectRoot(moduleDir)
+            ?.findFileByRelativePath("AppScope/resources")
         val ownResources = moduleDir.findFileByRelativePath("src/main/resources")
 
         val appScopeRes = appScopeResources?.let { resolveInResourcesDir(it, colorName) }
@@ -93,7 +90,7 @@ object AppColorResolver : ResourceResolver<AppColorResolution> {
         if (ownRes != null) return ownRes
 
         // 2. Local HAR dependencies declared in the current module's oh-package.json5
-        for ((_, depDir) in readLocalDependencies(moduleDir)) {
+        for ((_, depDir) in ModuleResourceLocator.readLocalDependencies(moduleDir)) {
             val depResources = depDir.findFileByRelativePath("src/main/resources") ?: continue
             resolveInResourcesDir(depResources, colorName)?.let { return it }
         }
@@ -136,55 +133,6 @@ object AppColorResolver : ResourceResolver<AppColorResolution> {
             baseFile = baseFile,
             darkFile = darkFile,
         )
-    }
-
-    private fun findHspResourcesDir(currentModuleDir: VirtualFile, hspModule: String): VirtualFile? {
-        for ((depName, depDir) in readLocalDependencies(currentModuleDir)) {
-            if (depName == hspModule || depDir.name == hspModule) {
-                depDir.findFileByRelativePath("src/main/resources")?.let { return it }
-            }
-        }
-        val projectRoot = findProjectRoot(currentModuleDir) ?: return null
-        return projectRoot.findFileByRelativePath("$hspModule/src/main/resources")
-            ?.takeIf { it.isDirectory }
-    }
-
-    private fun readLocalDependencies(moduleDir: VirtualFile): List<Pair<String, VirtualFile>> {
-        val ohPkg = moduleDir.findChild("oh-package.json5") ?: return emptyList()
-        val text = runCatching { VfsUtil.loadText(ohPkg) }.getOrNull() ?: return emptyList()
-        val basePath = runCatching { Paths.get(moduleDir.path) }.getOrNull() ?: return emptyList()
-        val lfs = LocalFileSystem.getInstance()
-        return FILE_DEP_REGEX.findAll(text).mapNotNull { match ->
-            val depName = match.groupValues[1]
-            val relPath = match.groupValues[2].trim()
-            val resolved = runCatching { basePath.resolve(relPath).normalize() }.getOrNull() ?: return@mapNotNull null
-            val vFile = lfs.findFileByNioFile(resolved) ?: return@mapNotNull null
-            if (vFile.isDirectory) depName to vFile else null
-        }.toList()
-    }
-
-    private fun findModuleDir(file: VirtualFile): VirtualFile? {
-        var dir: VirtualFile? = if (file.isDirectory) file else file.parent
-        while (dir != null) {
-            if (dir.findChild("oh-package.json5") != null &&
-                dir.findFileByRelativePath("src/main/resources") != null
-            ) {
-                return dir
-            }
-            dir = dir.parent
-        }
-        return null
-    }
-
-    private fun findProjectRoot(moduleDir: VirtualFile): VirtualFile? {
-        var dir: VirtualFile? = moduleDir.parent
-        while (dir != null) {
-            if (dir.findChild("AppScope") != null || dir.findChild("build-profile.json5") != null) {
-                return dir
-            }
-            dir = dir.parent
-        }
-        return null
     }
 
     private fun readColors(file: VirtualFile): Map<String, Color> {

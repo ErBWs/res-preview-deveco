@@ -1,7 +1,6 @@
-<!-- Keep a Changelog guide -> https://keepachangelog.com -->
+## 1.0.0
 
-# res-preview-deveco Changelog
-
-## [Unreleased]
-### Added
-- Initial scaffold created from [IntelliJ Platform Plugin Template](https://github.com/JetBrains/intellij-platform-plugin-template)
+* Preview HarmonyOS resources directly in the editor gutter.
+  * HM Symbol preview for `sys.symbol.*`.
+  * Color preview for `sys.color.*` plus inline color editor for `app.color.*`, `[hsp].color.*`.
+  * Media image preview for `sys.media.*`, `app.media.*`, `[hsp].media.*`

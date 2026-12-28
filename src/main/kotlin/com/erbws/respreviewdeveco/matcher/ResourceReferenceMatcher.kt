@@ -9,7 +9,6 @@ enum class ResourceScope(val prefix: String) {
 enum class ResourceKind(val typeName: String) {
     HM_SYMBOL("symbol"),
     MEDIA("media"),
-    RAWFILE("rawfile"),
     COLOR("color"),
 }
 
@@ -22,13 +21,10 @@ data class ResourceReference(
     val hspModule: String? = null,
 ) {
     val displayKey: String
-        get() = when {
-            kind == ResourceKind.RAWFILE && scope == ResourceScope.HSP ->
-                "rawfile:[${hspModule.orEmpty()}].$name"
-            kind == ResourceKind.RAWFILE -> "rawfile:$name"
-            scope == ResourceScope.SYS -> "sys.${kind.typeName}.$name"
-            scope == ResourceScope.APP -> "app.${kind.typeName}.$name"
-            else -> "[${hspModule.orEmpty()}].${kind.typeName}.$name"
+        get() = when (scope) {
+            ResourceScope.SYS -> "sys.${kind.typeName}.$name"
+            ResourceScope.APP -> "app.${kind.typeName}.$name"
+            ResourceScope.HSP -> "[${hspModule.orEmpty()}].${kind.typeName}.$name"
         }
 }
 

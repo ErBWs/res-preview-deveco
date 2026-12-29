@@ -1,45 +1,31 @@
-# res-preview-deveco
+# HM Resource Preview
 
-![Build](https://github.com/ErBWs/res-preview-deveco/workflows/Build/badge.svg)
-[![Version](https://img.shields.io/jetbrains/plugin/v/MARKETPLACE_ID.svg)](https://plugins.jetbrains.com/plugin/MARKETPLACE_ID)
-[![Downloads](https://img.shields.io/jetbrains/plugin/d/MARKETPLACE_ID.svg)](https://plugins.jetbrains.com/plugin/MARKETPLACE_ID)
+[![Build](https://github.com/ErBWs/res-preview-deveco/actions/workflows/build.yml/badge.svg)](https://github.com/ErBWs/res-preview-deveco/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/ErBWs/res-preview-deveco)](https://github.com/ErBWs/res-preview-deveco/releases/latest)
 
-## Template ToDo list
-- [x] Create a new [IntelliJ Platform Plugin Template][template] project.
-- [ ] Get familiar with the [template documentation][template].
-- [ ] Adjust the [group](./gradle.properties), as well as the [id](./src/main/resources/META-INF/plugin.xml), [name](./src/main/resources/META-INF/plugin.xml), and [sources package](./src/main/kotlin).
-- [ ] Adjust the plugin [description](./src/main/resources/META-INF/plugin.xml) (see [Tips][docs:plugin-description]) and this README to describe what your plugin does.
-- [ ] Review the [Legal Agreements](https://plugins.jetbrains.com/docs/marketplace/legal-agreements.html?from=IJPluginTemplate).
-- [ ] [Publish a plugin manually](https://plugins.jetbrains.com/docs/intellij/publishing-plugin.html?from=IJPluginTemplate) for the first time.
-- [ ] Set the `MARKETPLACE_ID` in the above README badges. You can obtain it once the plugin is published to JetBrains Marketplace.
-- [ ] Set the [Plugin Signing](https://plugins.jetbrains.com/docs/intellij/plugin-signing.html?from=IJPluginTemplate) related [secrets](https://github.com/JetBrains/intellij-platform-plugin-template#environment-variables).
-- [ ] Set the [Deployment Token](https://plugins.jetbrains.com/docs/marketplace/plugin-upload.html?from=IJPluginTemplate).
-- [ ] Click the <kbd>Watch</kbd> button on the top of the [IntelliJ Platform Plugin Template][template] to be notified about releases containing new features and fixes.
+在 DevEco Studio 的行号栏(Gutter)中直接预览 HarmonyOS 资源的插件，支持 ArkTS 与仓颉代码中的 `$r(...)` / `@r(...)` 资源引用。
 
-This Fancy IntelliJ Platform Plugin is going to be your implementation of the brilliant ideas that you have.
+![](docs/1.png)
 
-## Installation
+## 功能特性
 
-- Using the IDE built-in plugin system:
+- 支持预览 `sys.symbol.*` 所对应的 HM Symbol。
+- 支持预览 `sys.color.*`, `app.color.*`, `[hsp].color.*` 所对应的颜色，包含 `base` 与 `dark`，同时支持后两种颜色资源的内联修改。
+- 支持预览 `sys.media.*`, `app.media.*`, `[hsp].media.*` 所对应的媒体文件缩略图，点击缩略图可以跳转至文件所在位置。
 
-  <kbd>Settings/Preferences</kbd> > <kbd>Plugins</kbd> > <kbd>Marketplace</kbd> > <kbd>Search for "res-preview-deveco"</kbd> >
-  <kbd>Install</kbd>
+## 安装方式
 
-- Using JetBrains Marketplace:
+1. 前往 [GitHub Releases](https://github.com/ErBWs/res-preview-deveco/releases/latest) 下载最新的 `.zip` 安装包。
+2. 在 DevEco Studio 中 [安装插件](https://www.jetbrains.com/zh-cn/help/idea/managing-plugins.html#install_plugin_from_disk)。
 
-  Go to [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/MARKETPLACE_ID) and install it by clicking the <kbd>Install to ...</kbd> button in case your IDE is running.
+## 本地开发与构建
 
-  You can also download the [latest release](https://plugins.jetbrains.com/plugin/MARKETPLACE_ID/versions) from JetBrains Marketplace and install it manually using
-  <kbd>Settings/Preferences</kbd> > <kbd>Plugins</kbd> > <kbd>⚙️</kbd> > <kbd>Install plugin from disk...</kbd>
+```bash
+# 打包插件（产物输出到 build/distributions/）
+./gradlew buildPlugin
 
-- Manually:
+# 使用本机 DevEco Studio 启动调试沙盒
+./gradlew runIde -PdevecoPath=/path/to/your/deveco
+```
 
-  Download the [latest release](https://github.com/ErBWs/res-preview-deveco/releases/latest) and install it manually using
-  <kbd>Settings/Preferences</kbd> > <kbd>Plugins</kbd> > <kbd>⚙️</kbd> > <kbd>Install plugin from disk...</kbd>
-
-
----
-Plugin based on the [IntelliJ Platform Plugin Template][template].
-
-[template]: https://github.com/JetBrains/intellij-platform-plugin-template
-[docs:plugin-description]: https://plugins.jetbrains.com/docs/intellij/plugin-user-experience.html#plugin-description-and-presentation
+也可以将 `devecoPath` 写入本机 `~/.gradle/gradle.properties`，之后直接运行 `./gradlew runIde` 即可。

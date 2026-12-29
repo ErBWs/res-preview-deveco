@@ -1,6 +1,7 @@
 package com.erbws.respreviewdeveco.renderer
 
 import com.intellij.ui.JBColor
+import com.intellij.ui.scale.JBUIScale
 import com.intellij.util.ui.JBUI
 import java.awt.Color
 import java.awt.Component
@@ -33,7 +34,7 @@ class MediaThumbnailIcon(
     override fun paintIcon(c: Component?, g: Graphics, x: Int, y: Int) {
         val g2 = g.create() as Graphics2D
         try {
-            paintInto(g2, thumbnail, x, y, scaledSize, showBackground, isDark, scaleFactor = JBUI.scale(1f).toDouble())
+            paintInto(g2, thumbnail, x, y, scaledSize, showBackground, isDark, scaleFactor = JBUIScale.scale(1f).toDouble())
         } finally {
             g2.dispose()
         }

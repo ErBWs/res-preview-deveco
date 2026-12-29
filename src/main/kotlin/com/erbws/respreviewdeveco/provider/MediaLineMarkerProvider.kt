@@ -12,6 +12,7 @@ import com.erbws.respreviewdeveco.resolver.SysMediaResolver
 import com.intellij.codeInsight.daemon.LineMarkerInfo
 import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiElement
@@ -75,7 +76,7 @@ class MediaLineMarkerProvider : AbstractResourceLineMarkerProvider() {
                 val targetPath = SysMediaResolver.getInstance().resolve(ref.name)?.pathForTheme(darkNow)
                     ?: return@LineMarkerInfo
                 LocalFileSystem.getInstance().findFileByNioFile(targetPath)?.let { vFile ->
-                    FileEditorManager.getInstance(leaf.project).openFile(vFile, true)
+                    FileEditorManager.getInstance(leaf.project).openEditor(OpenFileDescriptor(leaf.project, vFile), true)
                 }
             },
             GutterIconRenderer.Alignment.RIGHT,
@@ -119,7 +120,7 @@ class MediaLineMarkerProvider : AbstractResourceLineMarkerProvider() {
                 val darkNow = !JBColor.isBright()
                 val targetFile = AppMediaResolver.resolve(file.virtualFile, ref)?.fileForTheme(darkNow)
                     ?: return@LineMarkerInfo
-                FileEditorManager.getInstance(leaf.project).openFile(targetFile, true)
+                FileEditorManager.getInstance(leaf.project).openEditor(OpenFileDescriptor(leaf.project, targetFile), true)
             },
             GutterIconRenderer.Alignment.RIGHT,
         ) { ref.displayKey }

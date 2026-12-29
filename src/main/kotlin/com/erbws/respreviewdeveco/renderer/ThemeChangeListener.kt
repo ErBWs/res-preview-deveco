@@ -11,7 +11,7 @@ class ThemeChangeListener : LafManagerListener {
         MediaTooltipPreviewCache.clear()
         for (project in ProjectManager.getInstance().openProjects) {
             if (!project.isDisposed) {
-                DaemonCodeAnalyzer.getInstance(project).restart()
+                DaemonCodeAnalyzer.getInstance(project).settingsChanged()
             }
         }
     }

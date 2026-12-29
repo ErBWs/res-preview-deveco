@@ -1,3 +1,4 @@
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 
 plugins {
@@ -15,7 +16,7 @@ dependencies {
         if (!devecoPath.isNullOrBlank()) {
             local(devecoPath)
         } else {
-            intellijIdea("2026.2.5")
+            intellijIdea("2026.1.5.3")
         }
         testFramework(TestFrameworkType.Platform)
     }
@@ -26,6 +27,12 @@ intellijPlatform {
         ideaVersion {
             sinceBuild = "251"
             untilBuild = provider { null }
+        }
+    }
+
+    pluginVerification {
+        ides {
+            create(IntelliJPlatformType.IntellijIdea, "2026.1.5.3")
         }
     }
 }

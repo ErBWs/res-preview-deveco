@@ -115,7 +115,7 @@ object AppColorResolver : ResourceResolver<AppColorResolution> {
             val updated = upsertColorEntry(existing, colorName, hex)
             VfsUtil.saveText(colorFile, updated)
             fileCache.remove(colorFile.path)
-            DaemonCodeAnalyzer.getInstance(project).restart()
+            DaemonCodeAnalyzer.getInstance(project).settingsChanged()
         })
     }
 

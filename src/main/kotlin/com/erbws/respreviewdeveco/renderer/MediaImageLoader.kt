@@ -1,12 +1,16 @@
 package com.erbws.respreviewdeveco.renderer
 
 import com.erbws.respreviewdeveco.resolver.AppMediaResolver
+import com.intellij.openapi.util.IconLoader
+import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.util.SVGLoader
+import com.intellij.ui.scale.ScaleContext
+import com.intellij.ui.scale.ScaleType
 import com.intellij.util.ui.ImageUtil
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
+import java.net.URL
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
@@ -33,8 +37,15 @@ object MediaImageLoader {
         if (ext !in AppMediaResolver.SUPPORTED_IMAGE_EXTENSIONS) return null
         if (file.length <= 0 || file.length > MAX_IMAGE_FILE_BYTES) return null
 
+        if (ext == "svg") {
+            val url = runCatching { file.toNioPath().toUri().toURL() }.getOrNull()
+                ?: VfsUtilCore.convertToURL(file.url)
+                ?: return null
+            return loadSvg(url, targetMaxPx, isDark)
+        }
+
         val bytes = runCatching { file.contentsToByteArray() }.getOrNull() ?: return null
-        return load(bytes, ext, targetMaxPx, isDark)
+        return loadRaster(bytes, ext, targetMaxPx, isDark)
     }
 
     fun load(path: Path, targetMaxPx: Int, isDark: Boolean? = null): LoadedMediaImage? {
@@ -44,51 +55,29 @@ object MediaImageLoader {
         val size = runCatching { Files.size(path) }.getOrNull() ?: return null
         if (size <= 0 || size > MAX_IMAGE_FILE_BYTES) return null
 
+        if (ext == "svg") {
+            val url = runCatching { path.toUri().toURL() }.getOrNull() ?: return null
+            return loadSvg(url, targetMaxPx, isDark)
+        }
+
         val bytes = runCatching { Files.readAllBytes(path) }.getOrNull() ?: return null
-        return load(bytes, ext, targetMaxPx, isDark)
+        return loadRaster(bytes, ext, targetMaxPx, isDark)
     }
 
-    fun load(bytes: ByteArray, extension: String, targetMaxPx: Int, isDark: Boolean? = null): LoadedMediaImage? {
-        if (bytes.isEmpty() || bytes.size.toLong() > MAX_IMAGE_FILE_BYTES) return null
-        val ext = extension.lowercase()
-        if (ext !in AppMediaResolver.SUPPORTED_IMAGE_EXTENSIONS) return null
+    private fun loadSvg(url: URL, targetMaxPx: Int, isDark: Boolean?): LoadedMediaImage? {
         val maxPx = targetMaxPx.coerceAtLeast(1)
+        val icon = runCatching { IconLoader.findIcon(url, false) }.getOrNull() ?: return null
+        val origWidth = icon.iconWidth
+        val origHeight = icon.iconHeight
+        if (origWidth <= 0 || origHeight <= 0) return null
 
-        val decoded: BufferedImage
-        val origWidth: Int
-        val origHeight: Int
-
-        if (ext == "svg") {
-            val baseImg = runCatching {
-                SVGLoader.load(ByteArrayInputStream(bytes), 1f)
-            }.getOrNull() ?: return null
-            val baseBuffered = runCatching { ImageUtil.toBufferedImage(baseImg) }.getOrNull() ?: return null
-            if (baseBuffered.width <= 0 || baseBuffered.height <= 0) return null
-            origWidth = baseBuffered.width
-            origHeight = baseBuffered.height
-
-            val targetScale = (maxPx.toFloat() / maxOf(origWidth, origHeight)).coerceIn(1f, 32f)
-            decoded = if (targetScale > 1.05f) {
-                val scaledImg = runCatching {
-                    SVGLoader.load(ByteArrayInputStream(bytes), targetScale)
-                }.getOrNull()
-                val scaledBuffered = scaledImg?.let { runCatching { ImageUtil.toBufferedImage(it) }.getOrNull() }
-                if (scaledBuffered != null && scaledBuffered.width > 0 && scaledBuffered.height > 0) {
-                    scaledBuffered
-                } else {
-                    baseBuffered
-                }
-            } else {
-                baseBuffered
-            }
-        } else {
-            decoded = runCatching {
-                ImageIO.read(ByteArrayInputStream(bytes))
-            }.getOrNull() ?: return null
-            if (decoded.width <= 0 || decoded.height <= 0) return null
-            origWidth = decoded.width
-            origHeight = decoded.height
+        val targetScale = (maxPx.toDouble() / maxOf(origWidth, origHeight)).coerceIn(1.0, 32.0)
+        val scaleContext = ScaleContext.createIdentity().apply {
+            setScale(ScaleType.OBJ_SCALE.of(targetScale))
         }
+        val rendered = runCatching { IconLoader.toImage(icon, scaleContext) }.getOrNull() ?: return null
+        val decoded = runCatching { ImageUtil.toBufferedImage(rendered) }.getOrNull() ?: return null
+        if (decoded.width <= 0 || decoded.height <= 0) return null
 
         val scaled = scaleToFit(decoded, maxPx, maxPx)
         val adapted = if (isDark != null) adaptForTheme(scaled, isDark) else scaled
@@ -96,6 +85,30 @@ object MediaImageLoader {
             image = adapted,
             originalWidth = origWidth,
             originalHeight = origHeight,
+            format = "SVG",
+        )
+    }
+
+    private fun loadRaster(
+        bytes: ByteArray,
+        ext: String,
+        targetMaxPx: Int,
+        isDark: Boolean?,
+    ): LoadedMediaImage? {
+        if (bytes.isEmpty() || bytes.size.toLong() > MAX_IMAGE_FILE_BYTES) return null
+        val maxPx = targetMaxPx.coerceAtLeast(1)
+
+        val decoded = runCatching {
+            ImageIO.read(ByteArrayInputStream(bytes))
+        }.getOrNull() ?: return null
+        if (decoded.width <= 0 || decoded.height <= 0) return null
+
+        val scaled = scaleToFit(decoded, maxPx, maxPx)
+        val adapted = if (isDark != null) adaptForTheme(scaled, isDark) else scaled
+        return LoadedMediaImage(
+            image = adapted,
+            originalWidth = decoded.width,
+            originalHeight = decoded.height,
             format = ext.uppercase(),
         )
     }

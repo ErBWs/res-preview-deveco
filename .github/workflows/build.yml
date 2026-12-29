@@ -94,4 +94,4 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(grep -E '^version[[:space:]]*=' gradle.properties | head -n 1 | cut -d'=' -f2- | xargs)
-          gh release create "$VERSION" ./build/distributions/*.zip --draft
+          gh release create "$VERSION" ./build/distributions/*.zip --draft --title "HM Resource Preview $VERSION"
